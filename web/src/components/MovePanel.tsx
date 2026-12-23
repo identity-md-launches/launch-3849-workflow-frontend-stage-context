@@ -1,10 +1,11 @@
 import { useState, type FormEvent } from "react";
 import { isAddressEqual, parseEventLogs, zeroAddress, type Address, type TransactionReceipt } from "viem";
+import { parseAmount } from "../amount.ts";
 import { usePlaceRights, useRefresh } from "../data.ts";
 import { explain, PlainError } from "../errors.ts";
 import { splitPayment } from "../place.ts";
 import { send } from "../tx.ts";
-import { ActionButton, ActionStatus, AddressLink, Amount, describe, Field, focusInvalid, parseAddress, parseAmount, parsePlace, Segments, useAction } from "../ui.tsx";
+import { ActionButton, ActionStatus, AddressLink, Amount, describe, Field, focusInvalid, parseAddress, parsePlace, Segments, useAction } from "../ui.tsx";
 import { shortAddress, useSession } from "../wallet.tsx";
 
 /** The collection's Transfer or Approval event for one place in a receipt. */
@@ -38,8 +39,8 @@ export function MovePanel({ place, onPlace }: { place: string; onPlace: (value: 
     else if (rights.data && !rights.data.claimed) found.place = "This place is unclaimed, so it cannot be moved yet.";
     else if (rights.data && !(mode === "send" ? rights.data.canMove : rights.data.canManage))
       found.place = mode === "send" ? "Connect the owner, or an address the owner approved, to send this place." : "Connect the owner to approve an address for this place.";
-    if (!recipient || recipient === zeroAddress) found.to = "Enter a full address that starts with 0x.";
-    if (mode === "send" && value === undefined) found.payment = "Enter an amount of ETH, such as 0.01, or leave it empty.";
+    if (!recipient || recipient === zeroAddress) found.to = "This is not a valid address. Copy it again in full, starting with 0x.";
+    if (mode === "send" && value === undefined) found.payment = "Leave this empty, or enter an amount of ETH, such as 0.01, without thousands separators.";
     setErrors(found);
     if (Object.keys(found).length || tokenId === undefined || !recipient || !rights.data) {
       focusInvalid(event.currentTarget);

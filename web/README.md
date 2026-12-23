@@ -27,7 +27,7 @@ Run these in `web/` with Node.js 22.18 or later.
 npm ci
 npm run build          # typecheck, bundle, copy data, write the manifest
 npm run check:export   # every hash, identifier and limit in dist/
-npm test               # eligibility, hashing, events, tithe, swap encoding, chain switching
+npm test               # amounts, eligibility, hashing, events, tithe, swap encoding, chain switching
 npm run preview        # serve dist/
 npm run dev            # needs one build first, for the deployment file and ABIs
 ```
@@ -38,7 +38,7 @@ The browser suite also needs Foundry's `anvil` and Playwright with Chromium, ins
 IMD_PLAYWRIGHT=/path/to/node_modules/playwright/index.mjs npm run test:browser
 ```
 
-Set `FORK_URL` to use another Sepolia RPC, and `SHOTS` to an existing directory to keep screenshots. `node scripts/share-image.mjs` redraws `public/og.png` with the same Playwright setting.
+Set `FORK_URL` to use another Sepolia RPC, and `SHOTS` to an existing directory to keep screenshots. The suite starts three forks at once, so a rate-limited RPC can make checks time out. If it does, run one `anvil --fork-url <rpc>` yourself and set `FORK_URL` to its address, so the forks share its cache. `node scripts/share-image.mjs` redraws `public/og.png` with the same Playwright setting.
 
 Always rebuild after a change. The manifest records the SHA-256 of every exported file, so editing `dist/` by hand breaks it.
 
@@ -48,5 +48,6 @@ Always rebuild after a change. The manifest records the SHA-256 of every exporte
 
 ## Documentation
 
+* [Deployment receipt](../docs/deployment-receipt.md)
 * [Design](../docs/DESIGN.md)
 * [Validation and limitations](../docs/frontend-validation.md)

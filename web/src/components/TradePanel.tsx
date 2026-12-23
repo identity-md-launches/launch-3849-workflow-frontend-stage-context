@@ -1,12 +1,13 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useEffect, useState, type FormEvent } from "react";
-import { isAddressEqual, parseEventLogs, zeroAddress, type Abi, type Address, type TransactionReceipt } from "viem";
+import { formatUnits, isAddressEqual, parseEventLogs, zeroAddress, type Abi, type Address, type TransactionReceipt } from "viem";
+import { parseAmount } from "../amount.ts";
 import { permit2Abi, quoterAbi, routerAbi } from "../config.ts";
 import { useBalances, usePool, useRefresh } from "../data.ts";
 import { explain, PlainError } from "../errors.ts";
 import { encodeSwap, minimumOut, priceImpact, spotPrice, swapOutcome } from "../swap.ts";
 import { send } from "../tx.ts";
-import { ActionButton, ActionStatus, Amount, describe, Field, focusInvalid, formatAmount, parseAddress, parseAmount, Segments, useAction } from "../ui.tsx";
+import { ActionButton, ActionStatus, Amount, describe, Field, focusInvalid, formatAmount, parseAddress, Segments, useAction } from "../ui.tsx";
 import { shortAddress, useSession } from "../wallet.tsx";
 
 type Mode = "buy" | "sell" | "send";
@@ -86,9 +87,9 @@ export function TradePanel() {
     if (!ready) return;
     const recipient = parseAddress(to);
     const found: typeof errors = {};
-    if (!amount) found.amount = `Enter an amount of ${unitIn}, such as ${mode === "buy" ? "0.01" : "1000"}.`;
-    else if (balance !== undefined && amount > balance) found.amount = `This is more than your balance. Enter ${formatAmount(balance)} ${unitIn} or less.`;
-    if (mode === "send" && (!recipient || recipient === zeroAddress)) found.to = "Enter a full address that starts with 0x.";
+    if (!amount) found.amount = `Enter an amount of ${unitIn}, such as ${mode === "buy" ? "0.01" : "1000"}, without thousands separators.`;
+    else if (balance !== undefined && amount > balance) found.amount = `This is more than your balance. Enter ${formatUnits(balance, 18)} ${unitIn} or less.`;
+    if (mode === "send" && (!recipient || recipient === zeroAddress)) found.to = "This is not a valid address. Copy it again in full, starting with 0x.";
     setErrors(found);
     if (Object.keys(found).length || !amount) return focusInvalid(event.currentTarget);
 

@@ -1,6 +1,6 @@
 # PLACE claim integration
 
-Use the [PLACE ABI](abi/PersonalSuperpositionToken.json) and the collection address from the verified deployment handoff. The ERC-20 address belongs to a separate asset. No live contract address is available at the source stage.
+Use the [PLACE ABI](abi/PersonalSuperpositionToken.json) and the collection address from the verified deployment handoff. The ERC-20 address belongs to a separate asset. The live address and transaction are in the [deployment receipt](deployment-receipt.md).
 
 ## Before requesting a transaction
 

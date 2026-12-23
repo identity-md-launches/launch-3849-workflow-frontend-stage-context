@@ -17,6 +17,7 @@ const [LISTED] = JSON.parse(await readFile(`${DIST}data/allowlist.json`, "utf8")
 // Fork-only accounts, funded and impersonated by anvil. They hold nothing anywhere else.
 const BUYER = "0x1111111111111111111111111111111111111111";
 const SECOND = "0x2222222222222222222222222222222222222222";
+const MISTYPED = "0x293a101C65A367263141E0F354f1c6fCD190CEf4";
 const SEPOLIA = "0xaa36a7";
 const CLAIMED_HASH = "0xbe4e0524561afcfe2d5b9d79e825379c0d1c56a51ba77c18ec3158588776f42a";
 const CLAIMED_JSON = `{"name":"Place 1","tile":"aperiodic-01","words":["arc","arc","arc"],"$PLACE":1,"bound_key":"${LISTED}"}`;
@@ -58,6 +59,9 @@ async function withoutChain() {
     const box = await page.getByRole("button", { name: "Connect wallet" }).first().boundingBox();
     assert.ok(box.y + box.height < 844);
     await page.getByText("Connect a wallet on Sepolia to read this place").waitFor();
+    await page.getByText("The list has 1 address. Connect a wallet to check yours.").waitFor();
+    await page.getByText("Select a tile, or enter its number below.").waitFor();
+    await shot(page, "disconnected-390");
     assert.equal(await sideways(page), 0);
     clean(log);
     await close();
@@ -102,6 +106,7 @@ async function refusals() {
       assert.equal(await page.getByRole("button", { name: /^Claim/ }).count(), 0);
       await page.getByRole("banner").getByRole("button", { name: "Switch to Sepolia" }).click();
       await page.getByRole("heading", { name: "This address is not listed" }).waitFor();
+      assert.equal(await page.getByRole("link", { name: "published allowlist" }).getAttribute("href"), "data/allowlist.json");
       const chainCalls = log.requests.filter((r) => /EthereumChain/.test(r.method));
       assert.deepEqual(chainCalls.map((r) => r.method), ["wallet_switchEthereumChain", "wallet_addEthereumChain", "wallet_switchEthereumChain"]);
       assert.deepEqual(chainCalls[1].params, [manifest.walletAddChain]);
@@ -121,6 +126,7 @@ async function refusals() {
     await check("an allowlist that does not match the contract's root turns claiming off", async () => {
       const w = wallet(LISTED, { connected: false });
       const { page, close } = await open(browser, site.url, { rpc, wallet: w, before: (p) => p.route("**/data/allowlist.json", (r) => r.fulfill({ json: [LISTED, BUYER] })) });
+      await page.getByText("The list has 2 addresses. Connect a wallet to check yours.").waitFor();
       await connect(page);
       await page.getByRole("heading", { name: "Claiming is off" }).waitFor();
       assert.equal(await page.getByRole("button", { name: /^Claim/ }).count(), 0);
@@ -197,15 +203,31 @@ async function claiming() {
         if (width === 1440 || width === 320) await shot(page, `claimed-${width}`, { fullPage: true });
       }
     });
-    await check("reload: already claimed is reported before any transaction", async () => {
+    await check("reload: reconnecting asks for no approval, and already claimed is reported before any transaction", async () => {
+      await page.addInitScript(() => {
+        window.__states = new Set();
+        new MutationObserver(() => window.__states.add(document.querySelector(".claim-state")?.textContent)).observe(document, { childList: true, subtree: true, characterData: true });
+      });
       await page.reload();
       await page.getByRole("heading", { name: "You claimed Place 1" }).waitFor();
+      const states = await page.evaluate(() => [...window.__states]);
+      assert.ok(states.includes("Connecting…Waiting for your wallet."), `states seen: ${JSON.stringify(states)}`);
+      assert.ok(!states.some((s) => /approve/i.test(s ?? "")));
       await assert.rejects(page.evaluate(() => window.claimPlace()));
     });
-    await check("move: field errors, then approve a buyer", async () => {
+    await check("move: address and payment errors, then approve a buyer", async () => {
+      // A full-length address whose last digit is wrong, so only its checksum fails.
+      await page.getByLabel("Send to").first().fill(MISTYPED);
       await page.getByRole("button", { name: "Send place" }).click();
-      await page.getByText("Enter a full address that starts with 0x.").waitFor();
+      await page.getByText("This is not a valid address. Copy it again in full, starting with 0x.").waitFor();
       assert.equal(await page.evaluate(() => document.activeElement.id), "move-to");
+      const payment = page.getByLabel("Payment to the owner in ETH (optional)");
+      await payment.fill("0,01");
+      await page.getByText("0.0098 ETH to the owner, 0.0002 ETH tithe to the treasury.").waitFor();
+      await payment.fill("1,000");
+      await page.getByRole("button", { name: "Send place" }).click();
+      await page.getByText("such as 0.01, without thousands separators.").waitFor();
+      await payment.fill("");
       await page.getByRole("radio", { name: "Approve" }).check();
       await page.getByLabel("Address to approve").fill(BUYER);
       await page.getByRole("button", { name: "Approve address" }).click();
@@ -294,6 +316,34 @@ async function trading() {
       await trade.scrollIntoViewIfNeeded();
       await shot(page, "trade-1280");
     });
+    await check("buy: a decimal comma spends what was typed, and 1,000 is refused", async () => {
+      await trade.getByLabel("ETH to spend").fill("1,000");
+      await trade.getByRole("button", { name: "Buy P$T" }).click();
+      await trade.getByText("Enter an amount of ETH, such as 0.01, without thousands separators.").waitFor();
+      await trade.getByLabel("ETH to spend").fill("0,02");
+      await trade.getByRole("button", { name: "Buy P$T" }).click();
+      await trade.getByText(/^Paid [\d.]+ ETH and received/).waitFor();
+      const sent = log.requests.filter((r) => r.method === "eth_sendTransaction").at(-1).params[0];
+      assert.equal(BigInt(sent.value), 2n * 10n ** 16n);
+    });
+    await check("buy: the balance error names an amount the balance check accepts", async () => {
+      await rpc("anvil_setBalance", [BUYER, `0x${(123456789n * 10n ** 9n).toString(16)}`]);
+      await page.reload();
+      await trade.getByText("Balance 0.123457 ETH").waitFor();
+      await trade.getByLabel("ETH to spend").fill("0.2");
+      await trade.getByRole("button", { name: "Buy P$T" }).click();
+      const error = await trade.getByText("This is more than your balance.").innerText();
+      const limit = /Enter ([\d.]+) ETH or less/.exec(error)[1];
+      assert.equal(limit, "0.123456789");
+      await trade.getByLabel("ETH to spend").fill(limit);
+      await trade.getByRole("button", { name: "Buy P$T" }).click();
+      // Past the balance check. The network fee then stops it, with its own message.
+      await trade.getByText("does not have enough ETH for the amount and network fee").waitFor();
+      assert.equal(await trade.getByText("This is more than your balance.").count(), 0);
+      await rpc("anvil_setBalance", [BUYER, TEN_ETH]);
+      await page.reload();
+      await trade.getByText("Balance 10 ETH").waitFor();
+    });
     await check("sell: both approvals as their own steps, then the swap", async () => {
       await side("Sell");
       await trade.getByLabel("P$T to sell").fill("100000");
@@ -315,6 +365,9 @@ async function trading() {
     await check("send P$T: the amount from the Transfer event", async () => {
       await side("Send");
       await trade.getByLabel("P$T to send").fill("25");
+      await trade.getByLabel("Send to").fill(MISTYPED);
+      await trade.getByRole("button", { name: "Send P$T" }).click();
+      await trade.getByText("This is not a valid address. Copy it again in full, starting with 0x.").waitFor();
       await trade.getByLabel("Send to").fill(SECOND);
       await trade.getByRole("button", { name: "Send P$T" }).click();
       await trade.getByText("Sent 25 P$T to 0x2222…2222.").waitFor();

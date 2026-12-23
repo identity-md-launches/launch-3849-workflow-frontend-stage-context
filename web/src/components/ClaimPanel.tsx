@@ -1,7 +1,8 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import type { Hex } from "viem";
-import { useBalances, useCollection, usePlace, useRefresh } from "../data.ts";
+import { ALLOWLIST_FILE } from "../config.ts";
+import { useBalances, useCollection, usePlace, usePublished, useRefresh } from "../data.ts";
 import { explain, PlainError } from "../errors.ts";
 import { claimPlace } from "../place.ts";
 import { ActionButton, ActionStatus, useAction } from "../ui.tsx";
@@ -20,6 +21,7 @@ export function ClaimPanel() {
   const { deployment } = session;
   const clients = session.phase === "ready" ? session.clients : undefined;
   const collection = useCollection();
+  const listed = usePublished().data?.allowlist.length;
   const balances = useBalances();
   const queries = useQueryClient();
   const refresh = useRefresh();
@@ -51,8 +53,8 @@ export function ClaimPanel() {
 
   const [title, detail] = ((): [string, ReactNode] => {
     if (claimedId !== undefined) return [`You claimed Place ${claimedId}`, "Each address can claim once, even after its place moves on."];
-    if (session.phase === "disconnected") return ["Are you on the list?", "Connect a wallet to check. Nothing is sent until you confirm it."];
-    if (session.phase === "connecting") return ["Connecting…", "Approve the connection in your wallet."];
+    if (session.phase === "disconnected") return ["Are you on the list?", `${listed === undefined ? "" : `The list has ${listed} ${listed === 1 ? "address" : "addresses"}. `}Connect a wallet to check yours. Nothing is sent until you confirm it.`];
+    if (session.phase === "connecting") return ["Connecting…", "Waiting for your wallet."];
     if (session.phase === "wrong-chain") return [`Your wallet is on another network`, `Places live on ${deployment.chain.name}. Switch to check your address.`];
     if (collection.error) return ["Unable to check your address", explain(collection.error)];
     if (!eligibility) return ["Checking your address…", "Building your proof and comparing it with the contract."];
@@ -60,7 +62,12 @@ export function ClaimPanel() {
       case "eligible":
         return ["You are eligible", `You get the lowest unclaimed place, now Place ${eligibility.nextPlace}. You pay only the network fee, and each address can claim once.`];
       case "not-listed":
-        return ["This address is not listed", "Only addresses on the published allowlist can claim. If you hold a listed address, switch to it in your wallet."];
+        return [
+          "This address is not listed",
+          <>
+            Only addresses on the <a href={ALLOWLIST_FILE}>published allowlist</a> can claim. If you hold a listed address, switch to it in your wallet.
+          </>,
+        ];
       case "sold-out":
         return ["Every place is claimed", "All 3,000 places have been claimed."];
       case "root-mismatch":

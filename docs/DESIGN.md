@@ -63,7 +63,7 @@ Fields and buttons use `--radius` (10 px). Cards and the dialog use `--radius-pa
 |---|---|---|
 | `ActionButton` | `src/ui.tsx` | Shows the next possible step: connect, switch network, or the action. Has busy and disabled states. |
 | `ActionStatus`, `useAction` | `src/ui.tsx` | Progress for one transaction: checking, wallet, confirming, done, failed. It is a live region beside its button, with an explorer link. |
-| `Field`, `describe` | `src/ui.tsx` | Label, hint and error tied to the input. A failed submit focuses the first invalid field. |
+| `Field`, `describe` | `src/ui.tsx` | Label, hint and error tied to the input. A failed submit focuses the first invalid field. Amounts accept a decimal point or comma and refuse an ambiguous one (`src/amount.ts`). |
 | `Segments` | `src/ui.tsx` | Native radio group drawn as a segmented control, so arrow keys work. |
 | `AddressLink`, `Amount`, `CopyButton` | `src/ui.tsx` | Checksummed addresses with an explorer link, and amounts with the full value in the title. |
 | `WalletButton` and its dialog | `src/wallet.tsx` | One header control. Native `<dialog>`, so focus is held inside and returned on close. |

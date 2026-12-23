@@ -43,7 +43,7 @@ export function PlaceMap({ claimed, next, selected, onSelect }: { claimed: numbe
       </svg>
       <figcaption>
         <strong className="number">{claimed === undefined ? "3,000 places" : `${claimed.toLocaleString("en-US")} of 3,000 claimed`}</strong>
-        <span>One tile per place, numbered from the centre. Claimed places turn amber. Select a tile to look it up.</span>
+        <span>One tile per place, numbered from the centre. Claimed places turn amber. Select a tile, or enter its number below.</span>
       </figcaption>
     </figure>
   );

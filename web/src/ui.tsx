@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { formatUnits, getAddress, isAddress, parseUnits, type Address, type Hex } from "viem";
+import { formatUnits, getAddress, isAddress, type Address, type Hex } from "viem";
 import type { Deployment } from "./config.ts";
 import { explain } from "./errors.ts";
 import type { Stage } from "./tx.ts";
@@ -155,12 +155,6 @@ export function Segments<T extends string>({ label, value, options, onChange }: 
   );
 }
 
-export function parseAmount(text: string): bigint | undefined {
-  const clean = text.trim().replace(/,/g, "");
-  if (!/^\d*\.?\d*$/.test(clean) || !/\d/.test(clean) || (clean.split(".")[1]?.length ?? 0) > 18) return undefined;
-  const value = parseUnits(clean, 18);
-  return value < 2n ** 127n ? value : undefined;
-}
 export const parseAddress = (text: string): Address | undefined => (isAddress(text.trim(), { strict: true }) ? getAddress(text.trim()) : undefined);
 export const parsePlace = (text: string): bigint | undefined => (/^\d{1,4}$/.test(text.trim()) && +text >= 1 && +text <= 3000 ? BigInt(text.trim()) : undefined);
 

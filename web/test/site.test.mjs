@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { decodeAbiParameters, encodeAbiParameters, encodeEventTopics, encodeFunctionData, encodePacked, keccak256, toBytes, UserRejectedRequestError } from "viem";
 import { buildTree, proofRoot } from "../../tools/tree.mjs";
+import { parseAmount } from "../src/amount.ts";
 import { abiHash, poolManagerAbi } from "../src/config.ts";
 import { explain } from "../src/errors.ts";
 import { switchChain } from "../src/network.ts";
@@ -84,6 +85,13 @@ test("claimPlace reports the receipt, not the simulation, and reads at its block
   assert.ok(done.reads.every(([, id, block]) => id === 1n && block === 5n));
   await assert.rejects(run({ status: "success", blockNumber: 5n, logs: [] }), /No place was claimed/);
   await assert.rejects(run({ status: "reverted", blockNumber: 5n, logs: [] }), /reverted/);
+});
+
+test("amounts: a decimal comma counts, and an ambiguous amount is refused", () => {
+  const eth = (text) => BigInt(Math.round(Number(text) * 1e6)) * 10n ** 12n;
+  for (const [typed, value] of [["0,01", "0.01"], ["0.01", "0.01"], ["0,125", "0.125"], ["1,5", "1.5"], [",5", "0.5"], [".5", "0.5"], ["1.", "1"], ["1.000", "1"], [" 1000 ", "1000"], ["1234,567", "1234.567"], ["0", "0"]]) assert.equal(parseAmount(typed), eth(value), typed);
+  assert.equal(parseAmount("0,000000000000000001"), 1n);
+  for (const typed of ["1,000", "12,345", "1,000.5", "1.000,5", "1,000,000", "0,0,1", "", ".", ",", "-1", "1e3", "1 000", `0.${"0".repeat(18)}1`]) assert.equal(parseAmount(typed), undefined, typed);
 });
 
 test("the tithe matches the contract's rounding", () => {
