@@ -1,0 +1,59 @@
+{
+  "chainId": 11155111,
+  "poolKey": {
+    "fee": 12500,
+    "hooks": "0xa0602cb30558d5dd17415b6268a4feea3a0ca000",
+    "currency0": "0x0000000000000000000000000000000000000000",
+    "currency1": "0x6232383d32ecdac6e9761175c88756237660c6e8",
+    "tickSpacing": 60
+  },
+  "repoUrl": "https://github.com/identity-md-launches/launch-3847-workflow-contract-stage-context",
+  "version": 1,
+  "launchId": "daeaebf3-161d-4e82-8045-d0b4c923c68f",
+  "manifest": {
+    "kind": "evm_project",
+    "pool": {
+      "fee": 12500,
+      "tickSpacing": 60,
+      "initialPrice": "79228162514264337593543950336",
+      "pairedCurrency": "0x0000000000000000000000000000000000000000"
+    },
+    "notes": "LaunchToken is the P$T ERC-20. PersonalSuperpositionToken holds 3,000 PLACE NFTs for claims. The launch owner is the immutable treasury and the sole address on the Sepolia allowlist. The collection grants no administrative powers.",
+    "token": {
+      "name": "Personal Superposition Token",
+      "symbol": "P$T",
+      "contract": "LaunchToken",
+      "decimals": 18
+    },
+    "contracts": [
+      {
+        "contract": "PersonalSuperpositionToken",
+        "constructorArgs": [
+          "$owner",
+          "0x994fd80a624ff4d46c9f1ef16a202ca22b935a087f9ec448b405507c4588efdc"
+        ]
+      }
+    ]
+  },
+  "contracts": [
+    {
+      "name": "LaunchToken",
+      "txHash": "0x9a42434013e9b42abb15dbf5620ea2a0cad53610d4b06359cd88558f5a2327d1",
+      "abiHash": "7862c523af7df27cad951d8e0e22fb433b62ee4cfb15bf47aa3596956c4422bf",
+      "address": "0x6232383d32ecdac6e9761175c88756237660c6e8",
+      "blockNumber": 12396903,
+      "creationCodeHash": "504f9954f8a6230579a4bbf25c61b3cac2737c5bed29d1b7100bc51d6702b8cf"
+    },
+    {
+      "name": "PersonalSuperpositionToken",
+      "txHash": "0x9a42434013e9b42abb15dbf5620ea2a0cad53610d4b06359cd88558f5a2327d1",
+      "abiHash": "25ce95d3ddafcf6dab5e5ae3091542a2e8d0fffbd80506be4435f652466f55ea",
+      "address": "0x14ba4c6160eab31035cc7141cb2ef9ce822027bf",
+      "blockNumber": 12396903,
+      "creationCodeHash": "af12c19d1a9d58e9e52274d9bfef35ce4f6c9409718ba45159edbe71e2da886a"
+    }
+  ],
+  "sourceCommit": "6a4a03d5de636412c7f1325fc2f14f8009bb6a9b",
+  "abiInstructions": "Build ABIs from this exact source commit; compare canonicalKeccak(abi) with abiHash. Verify deployed code on the stated chain before enabling transactions.",
+  "attestationHash": "adb4c8d1f892b310852a82b1d0324403392931286e09afde76b65662c00d0993"
+}
